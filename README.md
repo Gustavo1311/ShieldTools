@@ -1,62 +1,52 @@
 # Shield Tools
 
-Tools to create apps for **Shield OS**, the operating system that runs inside [Shield App](https://github.com/Gustavo1311/ShieldApp).
+Tools to create programs in Java for **Shield OS**, the operating system that runs inside [Shield App](https://github.com/Gustavo1311/ShieldApp).
 
-| Folder | Contents |
-|---|---|
-| `shield-tools/` | **Shield Tools**: creates, tests and installs projects, with templates |
-| `shield-compiler/` | **Shield Compiler**: compiles the project and explains every mistake |
+This repository only has the source code: the `shield` command and the project templates. The packages are built, signed and published by the [ShieldApp repository](https://github.com/Gustavo1311/ShieldApp), which includes this one as a git submodule and has the compiler in `packages/java`.
 
-## Install
+## Use
 
-This repository only has the source code. The packages are built, signed and published by the [ShieldApp repository](https://github.com/Gustavo1311/ShieldApp/releases). In the Shield OS Terminal:
+In the Shield OS Terminal:
 
 ```bash
-spi install shield-tools
+spi install shield-tools      # downloads the tools, and Java with them
+shield new counter            # creates a project: app, game, Terminal command or service
+cd counter
+edit src/Main.java            # write the code
+shield build                  # compiles and creates the .spi
+shield build --run            # compiles and opens it to test
+shield build --install        # compiles and installs it
 ```
 
-## Create an app
+Everything is written in Java and compiled inside the phone:
 
-```bash
-shield-tools new counter          # creates a project from a template
-edit counter/main.shield          # write the code
-shield-tools run counter          # compiles it and opens it to test
-shield-tools install counter      # installs it; the app appears in the menu
-shield-compiler counter           # only compiles and creates the .spi
+```java
+import shield.*;
+
+public class Main extends App {
+    int total = Store.get("total", 0);
+
+    protected void draw(Screen s) {
+        s.title("Total: " + total);
+        s.button("Add", () -> Store.set("total", ++total));
+    }
+}
 ```
 
-Apps are written in a small language made to be easy:
+The `shield` library also has text fields, lists, several screens, drawing with touch, files, internet, sensors, location and notices. `man shield` and `man java` explain all of it, with examples.
+
+When something is wrong, the compiler shows every mistake, where it is and how to fix it:
 
 ```
-app "Counter"
+Error in src/Main.java, line 8, column 45
 
-saved var total = 0
+  8 | s.button("Add", () -> Store.set("total", ++totl));
+    |                                            ^^^^
 
-screen
-    text "Total: {total}"
-    button "Add"
-        total = total + 1
-    end
-end
+totl cannot be resolved to a variable.
+How to fix: Check the capital letters. To create it: int name = 0;
 ```
 
-It also has text fields, switches, lists, several screens, functions, timers, vibration, location and internet. `man shield-tools` explains all of it, with examples.
+Programs run in an isolated Android process, without files, internet or permissions. They only reach what the Shield OS kernel answers: their own data, and what the person allowed in Programs. Android classes, `java.io.File` and `Socket` do not work. To use a program on another phone, trust the author's key there with `sudo spi trust signing.pub`.
 
-When something is wrong, the compiler shows every mistake, where it is, what it means and how to fix it:
-
-```
-Error in main.shield, line 8, column 17
-
-  8 |         total = totl + 1
-    |                 ^^^^
-
-"totl" does not exist.
-Meaning: the code uses a name that was not created yet.
-How to fix: did you mean "total"? If not, create it first with: var totl = 0
-```
-
-Apps run isolated in a virtual machine inside Shield OS. They only reach their own data and the permissions the compiler found in the code, which the kernel checks. To use an app on another phone, trust the author's key there with `sudo spi trust signing.pub`.
-
-## Development
-
-ShieldApp includes this repository as a git submodule. Its build compiles `shield-compiler/src/Main.java` and its tests cover the compiler and the apps. The order of `OPS` in `Main.java` must match `appvm.cpp` in ShieldApp: only add at the end.
+Apps made with the earlier Shield Compiler (`.shield`) still open. To change one of them, make it again in Java.

@@ -1,0 +1,111 @@
+#!shsh
+# Creates, compiles, tests and installs programs in Java
+EN=0
+if [ "$(locale)" = en ]; then EN=1; fi
+TEMPLATES=/usr/share/shield-tools/templates
+CMD="$1"
+shift
+
+if [ "$CMD" = new ] && [ -n "$1" ]; then
+  P="$1"
+  if [ -e "$P" ]; then
+    if [ $EN = 1 ]; then echo "shield: $P already exists, choose another name"; else echo "shield: $P já existe, escolha outro nome"; fi
+    exit 1
+  fi
+  K="$2"
+  if [ -z "$K" ]; then
+    if [ $EN = 1 ]; then echo "What will it be?  1) app   2) game   3) Terminal command   4) service"; echo -n "Number [1]: "; else echo "O que vai ser?  1) aplicativo   2) jogo   3) comando do Terminal   4) serviço"; echo -n "Número [1]: "; fi
+    read K
+  fi
+  if [ -z "$K" ] || [ "$K" = 1 ] || [ "$K" = aplicativo ]; then K=app; fi
+  if [ "$K" = 2 ] || [ "$K" = jogo ]; then K=game; fi
+  if [ "$K" = 3 ] || [ "$K" = comando ]; then K=command; fi
+  if [ "$K" = 4 ] || [ "$K" = serviço ] || [ "$K" = servico ]; then K=service; fi
+  if [ ! -f "$TEMPLATES/$K/shield.txt" ]; then
+    if [ $EN = 1 ]; then echo "shield: choose app, game, command or service"; else echo "shield: escolha aplicativo, jogo, comando ou serviço"; fi
+    exit 1
+  fi
+  mkdir -p "$P/src" "$P/assets" || exit 1
+  echo "name=$(basename "$P")" > "$P/shield.txt"
+  cat "$TEMPLATES/$K/shield.txt" >> "$P/shield.txt"
+  cp "$TEMPLATES/$K"/*.java "$P/src/" || exit 1
+  if [ $EN = 1 ]; then
+    echo "Project created. Next steps:"
+    echo "  cd $P"
+    echo "  edit src/Main.java        write the code"
+    echo "  shield build --run        compile and open it"
+    echo "  shield build --install    compile and install it"
+    echo "  man java                  everything a program can do"
+  else
+    echo "Projeto criado. Próximos passos:"
+    echo "  cd $P"
+    echo "  edit src/Main.java        escrever o código"
+    echo "  shield build --run        compilar e abrir"
+    echo "  shield build --install    compilar e instalar"
+    echo "  man java                  tudo o que um programa pode fazer"
+  fi
+  exit 0
+fi
+
+if [ "$CMD" = build ]; then
+  DO=""
+  if [ "$1" = --run ] || [ "$1" = --install ]; then DO="$1"; shift; fi
+  P=.
+  if [ -n "$1" ]; then P="$1"; shift; fi
+  if [ ! -d "$P" ]; then
+    if [ $EN = 1 ]; then echo "shield: there is no project in $P"; else echo "shield: não há projeto em $P"; fi
+    exit 1
+  fi
+  if [ ! -x /usr/lib/apps/java ]; then
+    if [ $EN = 1 ]; then echo "shield: Java is missing. Install it with: spi install java"; else echo "shield: falta o Java. Instale com: spi install java"; fi
+    exit 1
+  fi
+  /usr/lib/apps/java build "$P" || exit 1
+  if [ "$DO" = --run ]; then
+    "$P/build/run" "$@"
+    exit $?
+  fi
+  if [ ! -f ~/.spi/signing.key ]; then spi keygen > /dev/null || exit 1; fi
+  F="$P/build/$(cat "$P/build/id").spi"
+  spi build "$P/build/package" "$F" || exit 1
+  if [ "$DO" = --install ]; then
+    spi install --reinstall "$F"
+    R=$?
+    if [ $R = 3 ]; then
+      sudo spi trust ~/.spi/signing.pub > /dev/null || exit 1
+      sudo spi install --reinstall "$F" || exit 1
+    elif [ $R != 0 ]; then exit 1; fi
+    if [ "$(cat "$P/build/kind")" = window ]; then
+      if [ $EN = 1 ]; then echo "Done: the app is in the menu."; else echo "Pronto: o aplicativo está no menu."; fi
+    else
+      if [ $EN = 1 ]; then echo "Done: use it in the Terminal."; else echo "Pronto: use no Terminal."; fi
+    fi
+  fi
+  exit 0
+fi
+
+if [ "$CMD" = log ]; then
+  P=.
+  if [ -n "$1" ]; then P="$1"; fi
+  "$P/build/run" --log
+  exit $?
+fi
+
+if [ $EN = 1 ]; then
+  echo "Shield Tools - creates programs for Shield OS in Java"
+  echo "  shield new <name>         create a project"
+  echo "  shield build              compile the project of this folder, creating the .spi"
+  echo "  shield build --run        compile and open it to test"
+  echo "  shield build --install    compile and install it"
+  echo "  shield log                what the app wrote with System.out"
+  echo "  man shield, man java      manuals, with examples"
+else
+  echo "Shield Tools - cria programas para o Shield OS em Java"
+  echo "  shield new <nome>         criar um projeto"
+  echo "  shield build              compilar o projeto desta pasta, gerando o .spi"
+  echo "  shield build --run        compilar e abrir para testar"
+  echo "  shield build --install    compilar e instalar"
+  echo "  shield log                o que o aplicativo escreveu com System.out"
+  echo "  man shield, man java      manuais, com exemplos"
+fi
+exit 2

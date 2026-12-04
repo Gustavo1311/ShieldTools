@@ -1,0 +1,4 @@
+version=1.0
+icon=play
+color=purple
+permissions=
