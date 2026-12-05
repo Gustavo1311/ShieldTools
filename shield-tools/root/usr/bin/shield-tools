@@ -1,5 +1,5 @@
 #!shsh
-# Creates, tests and installs apps written in the Shield language
+# Creates, tests and installs programs written in Java
 EN=0
 if [ "$(locale)" = en ]; then EN=1; fi
 TEMPLATES="$(dirname "$(dirname "$0")")/share/shield-tools/templates"
@@ -13,31 +13,35 @@ if [ "$CMD" = new ] && [ -n "$P" ]; then
   fi
   T="$3"
   if [ -z "$T" ]; then
-    if [ $EN = 1 ]; then echo "Templates:  1) blank   2) counter   3) to-do list"; echo -n "Number [1]: "; else echo "Modelos:  1) vazio   2) contador   3) lista de tarefas"; echo -n "Número [1]: "; fi
+    if [ $EN = 1 ]; then echo "Templates:  1) blank   2) counter   3) to-do list   4) Terminal program"; echo -n "Number [1]: "; else echo "Modelos:  1) vazio   2) contador   3) lista de tarefas   4) programa do Terminal"; echo -n "Número [1]: "; fi
     read T
   fi
   if [ -z "$T" ] || [ "$T" = 1 ]; then T=blank; fi
   if [ "$T" = 2 ]; then T=counter; fi
   if [ "$T" = 3 ]; then T=todo; fi
-  if [ ! -f "$TEMPLATES/$T.shield" ]; then
-    if [ $EN = 1 ]; then echo "shield-tools: there is no template called $T (blank, counter, todo)"; else echo "shield-tools: não há modelo chamado $T (blank, counter, todo)"; fi
+  if [ "$T" = 4 ]; then T=terminal; fi
+  if [ ! -f "$TEMPLATES/$T.java" ]; then
+    if [ $EN = 1 ]; then echo "shield-tools: there is no template called $T (blank, counter, todo, terminal)"; else echo "shield-tools: não há modelo chamado $T (blank, counter, todo, terminal)"; fi
     exit 1
   fi
   mkdir -p "$P" || exit 1
-  echo "app \"$(basename "$P")\"" > "$P/main.shield"
-  cat "$TEMPLATES/$T.shield" >> "$P/main.shield"
+  cat "$TEMPLATES/$T.java" > "$P/Main.java"
+  echo "name=$(basename "$P")
+icon=package
+color=blue
+version=1.0" > "$P/app.txt"
   if [ $EN = 1 ]; then
     echo "Project created. Next steps:"
-    echo "  edit $P/main.shield       write the code"
+    echo "  edit $P/Main.java         write the code"
     echo "  shield-tools run $P       open the app to test it"
     echo "  shield-tools install $P   install it in the menu"
-    echo "  man shield-tools          learn the language"
+    echo "  man shield-tools          learn what a program can do"
   else
     echo "Projeto criado. Próximos passos:"
-    echo "  edit $P/main.shield       escrever o código"
+    echo "  edit $P/Main.java         escrever o código"
     echo "  shield-tools run $P       abrir o aplicativo para testar"
     echo "  shield-tools install $P   instalar no menu"
-    echo "  man shield-tools          aprender a linguagem"
+    echo "  man shield-tools          aprender o que um programa pode fazer"
   fi
   exit 0
 fi
@@ -59,23 +63,26 @@ if [ "$CMD" = install ] && [ -n "$2" ]; then
     sudo spi trust ~/.spi/signing.pub > /dev/null || exit 1
     sudo spi install --reinstall "$F" || exit 1
   elif [ $R != 0 ]; then exit 1; fi
-  if [ $EN = 1 ]; then echo "Done: the app is in the menu."; else echo "Pronto: o aplicativo está no menu."; fi
+  if [ -d "$P/build/package/root/usr/bin" ]; then
+    N="$(ls "$P/build/package/root/usr/bin")"
+    if [ $EN = 1 ]; then echo "Done: use it in the Terminal with: $N"; else echo "Pronto: use no Terminal com: $N"; fi
+  elif [ $EN = 1 ]; then echo "Done: the app is in the menu."; else echo "Pronto: o aplicativo está no menu."; fi
   exit 0
 fi
 
 if [ $EN = 1 ]; then
-  echo "Shield Tools - creates apps for Shield OS"
+  echo "Shield Tools - creates Java programs for Shield OS"
   echo "  shield-tools new <name>         create a project"
   echo "  shield-tools run <project>      compile and open it to test"
   echo "  shield-tools install <project>  compile and install it in the menu"
   echo "  shield-compiler <project>       only compile, creating the .spi"
-  echo "  man shield-tools                the whole language, with examples"
+  echo "  man shield-tools                everything a program can do, with examples"
 else
-  echo "Shield Tools - cria aplicativos para o Shield OS"
+  echo "Shield Tools - cria programas Java para o Shield OS"
   echo "  shield-tools new <nome>          criar um projeto"
   echo "  shield-tools run <projeto>       compilar e abrir para testar"
   echo "  shield-tools install <projeto>   compilar e instalar no menu"
   echo "  shield-compiler <projeto>        só compilar, gerando o .spi"
-  echo "  man shield-tools                 a linguagem inteira, com exemplos"
+  echo "  man shield-tools                 tudo que um programa pode fazer, com exemplos"
 fi
 exit 2
